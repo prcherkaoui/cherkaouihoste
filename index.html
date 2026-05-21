@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guest Check-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gold:#B8955A;--gold2:#D4AE6F;--dark:#0C0A0E;--card:rgba(255,255,255,0.04);--border:rgba(184,149,90,0.2);--text:#EDE8DF;--muted:rgba(237,232,223,0.45);--success:#6DBFA0;--danger:#C97070;--info:#7BAED4}
+body{font-family:'Jost',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;overflow-x:hidden}
+.bg-guest{background:radial-gradient(ellipse at 20% 0%,rgba(184,149,90,0.08) 0%,transparent 60%),radial-gradient(ellipse at 80% 100%,rgba(107,79,40,0.1) 0%,transparent 60%),var(--dark)}
+.bg-admin{background:radial-gradient(ellipse at 80% 0%,rgba(123,174,212,0.07) 0%,transparent 60%),radial-gradient(ellipse at 10% 100%,rgba(109,191,160,0.06) 0%,transparent 60%),var(--dark)}
+.view{display:none;min-height:100vh;padding:2rem 1rem}.view.active{display:block}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:58px;background:rgba(12,10,14,0.9);backdrop-filter:blur(16px);border-bottom:0.5px solid var(--border)}
+.topbar-brand{font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--gold);letter-spacing:0.08em}
+.topbar-nav{display:flex;gap:8px}
+.nav-btn{background:none;border:0.5px solid transparent;border-radius:6px;padding:6px 14px;color:var(--muted);font-family:'Jost',sans-serif;font-size:0.8rem;cursor:pointer;transition:all 0.2s;letter-spacing:0.04em}
+.nav-btn:hover{color:var(--gold);border-color:var(--border)}
+.nav-btn.active-nav{color:var(--gold);border-color:var(--border);background:rgba(184,149,90,0.07)}
+.wrap{max-width:740px;margin:0 auto;padding-top:78px}
+.wrap-wide{max-width:1100px;margin:0 auto;padding-top:78px}
+.logo{text-align:center;margin-bottom:2.5rem;padding-top:1rem}
+.logo h1{font-family:'Cormorant Garamond',serif;font-size:2.6rem;font-weight:300;color:var(--gold2);letter-spacing:0.06em}
+.logo p{color:var(--muted);font-size:0.78rem;letter-spacing:0.14em;text-transform:uppercase;margin-top:6px}
+.logo-line{width:48px;height:0.5px;background:var(--gold);margin:14px auto;opacity:0.6}
+.prog-wrap{margin-bottom:2rem}
+.prog-bar{height:2px;background:rgba(184,149,90,0.12);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width 0.4s ease;width:0%}
+.prog-label{font-size:0.72rem;color:var(--muted);text-align:right;margin-top:5px;letter-spacing:0.05em}
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:14px;padding:1.75rem;margin-bottom:1.25rem;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(184,149,90,0.3),transparent)}
+.sec-title{font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:var(--gold2);margin-bottom:1.4rem;display:flex;align-items:center;gap:10px;font-weight:400}
+.sec-icon{width:30px;height:30px;border-radius:7px;background:rgba(184,149,90,0.1);border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:0.7rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;font-weight:500}
+.field label .req{color:var(--gold);margin-left:2px}
+.field input,.field select,.field textarea{background:rgba(255,255,255,0.04);border:0.5px solid rgba(184,149,90,0.18);border-radius:7px;padding:10px 13px;color:var(--text);font-family:'Jost',sans-serif;font-size:0.88rem;outline:none;transition:border-color 0.2s,background 0.2s;-webkit-appearance:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);background:rgba(184,149,90,0.04)}
+.field input::placeholder{color:rgba(237,232,223,0.2)}
+.field select option{background:#13111A}
+.field textarea{resize:vertical;min-height:72px;line-height:1.6}
+.field input.err,.field select.err{border-color:var(--danger)!important}
+.drop-zone{border:1px dashed rgba(184,149,90,0.25);border-radius:10px;padding:1.75rem;text-align:center;cursor:pointer;transition:all 0.25s;position:relative;background:rgba(184,149,90,0.02)}
+.drop-zone:hover{border-color:var(--gold);background:rgba(184,149,90,0.05)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:32px;margin-bottom:8px;opacity:0.55}
+.drop-zone strong{display:block;font-size:0.88rem;color:var(--text);margin-bottom:4px;font-weight:400}
+.drop-zone span{font-size:0.78rem;color:var(--muted)}
+.doc-btns{display:flex;gap:9px;margin-top:12px;justify-content:center;flex-wrap:wrap}
+.btn-ghost{background:rgba(184,149,90,0.07);border:0.5px solid var(--border);border-radius:7px;padding:8px 16px;color:var(--gold);font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:'Jost',sans-serif;transition:all 0.2s;white-space:nowrap}
+.btn-ghost:hover{background:rgba(184,149,90,0.15);border-color:var(--gold)}
+.cam-wrap{display:none;margin-top:12px}
+.cam-wrap video{width:100%;border-radius:8px;border:0.5px solid var(--border);max-height:260px;object-fit:cover}
+.cam-controls{display:flex;gap:9px;margin-top:9px;justify-content:center}
+.btn-capture{background:var(--gold);border:none;border-radius:7px;padding:9px 22px;color:#0C0A0E;font-family:'Jost',sans-serif;font-size:0.88rem;font-weight:500;cursor:pointer;transition:opacity 0.2s}
+.btn-capture:hover{opacity:0.88}
+.preview-wrap{display:none;margin-top:12px;position:relative}
+.preview-wrap img{width:100%;max-height:220px;object-fit:cover;border-radius:8px;border:0.5px solid var(--border)}
+.rm-btn{position:absolute;top:7px;right:7px;background:rgba(0,0,0,0.75);border:none;border-radius:50%;width:26px;height:26px;cursor:pointer;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.doc-tag{display:inline-flex;align-items:center;gap:5px;font-size:0.73rem;padding:3px 11px;border-radius:20px;margin-top:9px}
+.tag-ok{background:rgba(109,191,160,0.1);color:var(--success);border:0.5px solid rgba(109,191,160,0.25)}
+.terms-row{display:flex;align-items:flex-start;gap:11px;font-size:0.84rem;color:var(--muted);line-height:1.6}
+.terms-row input[type=checkbox]{margin-top:3px;accent-color:var(--gold);width:15px;height:15px;cursor:pointer;flex-shrink:0}
+.btn-submit{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),#8B6D3A);border:none;border-radius:9px;color:#0C0A0E;font-family:'Cormorant Garamond',serif;font-size:1.1rem;cursor:pointer;transition:opacity 0.2s;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:500}
+.btn-submit:hover{opacity:0.88}
+.btn-submit:disabled{opacity:0.45;cursor:not-allowed}
+.spinner{width:16px;height:16px;border:2px solid rgba(12,10,14,0.3);border-top-color:#0C0A0E;border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err-msg{display:none;background:rgba(201,112,112,0.1);border:0.5px solid rgba(201,112,112,0.3);border-radius:7px;padding:11px 15px;color:var(--danger);font-size:0.83rem;margin-top:1rem}
+.success-view{display:none;text-align:center;padding:4rem 1rem}
+.s-icon{font-size:56px;animation:pop 0.5s ease;display:block;margin-bottom:1.2rem}
+@keyframes pop{0%{transform:scale(0.4);opacity:0}80%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.success-view h2{font-family:'Cormorant Garamond',serif;font-size:1.9rem;color:var(--gold2);margin-bottom:10px;font-weight:400}
+.success-view p{color:var(--muted);font-size:0.88rem;line-height:1.8}
+.btn-new{margin-top:20px;background:rgba(184,149,90,0.1);border:0.5px solid var(--border);border-radius:7px;padding:10px 24px;color:var(--gold);font-size:0.86rem;cursor:pointer;font-family:'Jost',sans-serif;transition:all 0.2s}
+.btn-new:hover{background:rgba(184,149,90,0.2)}
+.login-box{max-width:400px;margin:6rem auto 0;padding:2.5rem;background:var(--card);border:0.5px solid var(--border);border-radius:16px;position:relative;overflow:hidden}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(123,174,212,0.4),transparent)}
+.login-box h2{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--info);text-align:center;margin-bottom:6px;font-weight:400}
+.login-box p{color:var(--muted);font-size:0.8rem;text-align:center;margin-bottom:1.75rem}
+.login-err{display:none;background:rgba(201,112,112,0.1);border:0.5px solid rgba(201,112,112,0.3);border-radius:6px;padding:9px 12px;color:var(--danger);font-size:0.8rem;margin-bottom:1rem;text-align:center}
+.btn-login{width:100%;padding:12px;background:linear-gradient(135deg,var(--info),#4A7FA8);border:none;border-radius:8px;color:#0C0A0E;font-family:'Jost',sans-serif;font-size:0.95rem;cursor:pointer;margin-top:6px;font-weight:500;transition:opacity 0.2s}
+.btn-login:hover{opacity:0.88}
+.admin-wrap{display:none}
+.admin-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:1rem}
+.admin-header h2{font-family:'Cormorant Garamond',serif;font-size:1.7rem;color:var(--info);font-weight:400}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:2rem}
+.stat-card{background:var(--card);border:0.5px solid var(--border);border-radius:10px;padding:1rem;text-align:center}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:2rem;color:var(--gold2);font-weight:400;display:block}
+.stat-lbl{font-size:0.72rem;color:var(--muted);letter-spacing:0.07em;text-transform:uppercase;margin-top:3px}
+.search-row{display:flex;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+.search-row input,.search-row select{flex:1;min-width:160px;background:var(--card);border:0.5px solid var(--border);border-radius:7px;padding:9px 13px;color:var(--text);font-family:'Jost',sans-serif;font-size:0.86rem;outline:none}
+.search-row input:focus,.search-row select:focus{border-color:var(--info)}
+.search-row select option{background:#13111A}
+.table-wrap{overflow-x:auto;border-radius:10px;border:0.5px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:0.82rem}
+thead{background:rgba(123,174,212,0.07)}
+thead th{padding:11px 14px;text-align:left;color:var(--muted);font-weight:500;letter-spacing:0.06em;text-transform:uppercase;font-size:0.7rem;white-space:nowrap;border-bottom:0.5px solid var(--border)}
+tbody tr{border-bottom:0.5px solid rgba(184,149,90,0.07);transition:background 0.15s;cursor:pointer}
+tbody tr:hover{background:rgba(184,149,90,0.04)}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:11px 14px;vertical-align:middle}
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:0.7rem;font-weight:500}
+.badge-ok{background:rgba(109,191,160,0.12);color:var(--success);border:0.5px solid rgba(109,191,160,0.25)}
+.badge-pending{background:rgba(184,149,90,0.1);color:var(--gold);border:0.5px solid rgba(184,149,90,0.2)}
+.action-btns{display:flex;gap:6px}
+.btn-sm{background:rgba(255,255,255,0.05);border:0.5px solid var(--border);border-radius:5px;padding:5px 10px;color:var(--text);font-size:0.75rem;cursor:pointer;font-family:'Jost',sans-serif;transition:all 0.15s;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.btn-sm:hover{border-color:var(--gold);color:var(--gold)}
+.btn-sm.del:hover{border-color:var(--danger);color:var(--danger)}
+.empty-state{text-align:center;padding:3rem;color:var(--muted);font-size:0.88rem}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:200;backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:1rem}
+.modal-bg.open{display:flex}
+.modal{background:#13111A;border:0.5px solid var(--border);border-radius:16px;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;position:relative}
+.modal-head{padding:1.5rem 1.75rem 0;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#13111A;z-index:1;padding-bottom:1rem;border-bottom:0.5px solid var(--border)}
+.modal-head h3{font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--gold2);font-weight:400}
+.modal-close{background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:4px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:1.25rem 1.75rem 1.75rem}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.info-item{background:rgba(255,255,255,0.03);border:0.5px solid var(--border);border-radius:7px;padding:10px 13px}
+.info-item label{font-size:0.68rem;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;display:block;margin-bottom:3px}
+.info-item span{font-size:0.88rem;color:var(--text)}
+.info-item.fw{grid-column:1/-1}
+.modal-doc-img{width:100%;border-radius:8px;border:0.5px solid var(--border);margin-top:10px;max-height:220px;object-fit:cover}
+.modal-footer{display:flex;gap:9px;margin-top:1.25rem;flex-wrap:wrap}
+.btn-pdf{background:linear-gradient(135deg,var(--success),#3A8A6A);border:none;border-radius:7px;padding:10px 20px;color:#0C0A0E;font-family:'Jost',sans-serif;font-size:0.88rem;cursor:pointer;font-weight:500;transition:opacity 0.2s;display:flex;align-items:center;gap:7px}
+.btn-pdf:hover{opacity:0.88}
+.btn-del{background:rgba(201,112,112,0.1);border:0.5px solid rgba(201,112,112,0.3);border-radius:7px;padding:10px 20px;color:var(--danger);font-family:'Jost',sans-serif;font-size:0.88rem;cursor:pointer;transition:all 0.2s}
+.btn-del:hover{background:rgba(201,112,112,0.2)}
+canvas{display:none}
+@media(max-width:580px){.g2,.g3{grid-template-columns:1fr}.full{grid-column:1}.info-grid{grid-template-columns:1fr}.card{padding:1.25rem}}
+/* Google Translate Widget Styling */
+#google_translate_element {
+  display: inline-block;
+  vertical-align: middle;
+}
+.goog-logo-link {
+  display: none !important;
+}
+.goog-te-gadget {
+  color: transparent !important;
+}
+.goog-te-gadget span {
+  display: none !important;
+}
+.goog-te-banner-frame {
+  display: none !important;
+  visibility: hidden !important;
+}
+.goog-te-banner-frame.skiptranslate {
+  display: none !important;
+  visibility: hidden !important;
+}
+iframe.goog-te-banner-frame {
+  display: none !important;
+  visibility: hidden !important;
+}
+body {
+  top: 0px !important;
+  position: static !important;
+}
+.goog-te-combo {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 0.5px solid var(--border) !important;
+  border-radius: 6px !important;
+  padding: 5px 10px !important;
+  color: var(--gold) !important;
+  font-family: 'Jost', sans-serif !important;
+  font-size: 0.8rem !important;
+  outline: none !important;
+  cursor: pointer !important;
+}
+.goog-te-combo:hover {
+  background: rgba(184, 149, 90, 0.08) !important;
+  border-color: var(--gold) !important;
+}
+</style>
+<!-- Load App Configuration, jsPDF and Google GIS SDK -->
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="initTokenClient()"></script>
+</head>
+<body>
+
+<nav class="topbar">
+  <span class="topbar-brand">✦ Guest Check-in</span>
+  <div style="display:flex; align-items:center; gap:16px;">
+    <div id="google_translate_element"></div>
+    <div class="topbar-nav">
+      <button class="nav-btn active-nav" id="navGuest" onclick="showView('guest')">Enregistrement</button>
+      <button class="nav-btn" id="navAdmin" onclick="showView('admin')">Administration</button>
+    </div>
+  </div>
+</nav>
+
+<!-- VIEW GUEST -->
+<div class="view bg-guest active" id="viewGuest">
+  <div class="wrap">
+    <div class="logo"><h1>Bienvenue</h1><div class="logo-line"></div><p>Enregistrement de séjour</p></div>
+    <div class="prog-wrap"><div class="prog-bar"><div class="prog-fill" id="progress"></div></div><div class="prog-label" id="progLabel">0% complété</div></div>
+    <div id="guestForm">
+      <div class="card">
+        <div class="sec-title"><div class="sec-icon">👤</div> Informations personnelles</div>
+        <div class="g2">
+          <div class="field"><label>Prénom <span class="req">*</span></label><input type="text" id="firstName" placeholder="Mohamed" oninput="calcP()"></div>
+          <div class="field"><label>Nom <span class="req">*</span></label><input type="text" id="lastName" placeholder="Alami" oninput="calcP()"></div>
+          <div class="field"><label>Date de naissance <span class="req">*</span></label><input type="date" id="dob" oninput="calcP()"></div>
+          <div class="field"><label>Nationalité <span class="req">*</span></label>
+            <select id="nationality" onchange="calcP()"><option value="">Sélectionner...</option><option>Marocaine</option><option>Française</option><option>Espagnole</option><option>Algérienne</option><option>Tunisienne</option><option>Américaine</option><option>Britannique</option><option>Italienne</option><option>Autre</option></select>
+          </div>
+          <div class="field"><label>Téléphone <span class="req">*</span></label><input type="tel" id="phone" placeholder="+212 6XX XXX XXX" oninput="calcP()"></div>
+          <div class="field"><label>Email <span class="req">*</span></label><input type="email" id="email" placeholder="client@email.com" oninput="calcP()"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-title"><div class="sec-icon">🗓️</div> Détails du séjour</div>
+        <div class="g3">
+          <div class="field"><label>Arrivée <span class="req">*</span></label><input type="date" id="checkin" oninput="calcP()"></div>
+          <div class="field"><label>Départ <span class="req">*</span></label><input type="date" id="checkout" oninput="calcP()"></div>
+          <div class="field"><label>Voyageurs</label><select id="guests" onchange="updateAdditionalGuests(); calcP();"><option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option></select></div>
+          <div class="field full"><label>Objet du séjour</label>
+            <select id="purpose"><option value="">Sélectionner...</option><option>Tourisme / Vacances</option><option>Voyage d'affaires</option><option>Visite familiale</option><option>Événement</option><option>Autre</option></select>
+          </div>
+          <div class="field full"><label>Remarques</label><textarea id="notes" placeholder="Heure d'arrivée, besoins particuliers..."></textarea></div>
+        </div>
+      </div>
+      <!-- CARD FOR ACCOMPANYING GUESTS -->
+      <div class="card" id="additionalGuestsCard" style="display:none">
+        <div class="sec-title"><div class="sec-icon">👥</div> Voyageurs accompagnants</div>
+        <div id="additionalGuestsList"></div>
+      </div>
+      <div class="card">
+        <div class="sec-title"><div class="sec-icon">🪪</div> Pièce d'identité</div>
+        <div class="g2" style="margin-bottom:1rem">
+          <div class="field"><label>Type <span class="req">*</span></label>
+            <select id="docType" onchange="calcP()"><option value="">Sélectionner...</option><option value="CIN">CIN — Carte d'Identité Nationale</option><option value="Passeport">Passeport</option><option value="Résidence">Carte de Résidence</option></select>
+          </div>
+          <div class="field"><label>Numéro <span class="req">*</span></label><input type="text" id="docNumber" placeholder="AB123456" oninput="calcP()" style="text-transform:uppercase"></div>
+        </div>
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFile(event)">
+          <div class="drop-icon">📎</div>
+          <strong>Glisser-déposer ou cliquer pour importer</strong>
+          <span>JPG, PNG — max 5 Mo (jusqu'à 2 images)</span>
+        </div>
+        <div class="doc-btns">
+          <button class="btn-ghost" onclick="openCam()" id="camBtn" type="button">📷 Prendre une photo</button>
+          <button class="btn-ghost" onclick="document.getElementById('fileInput').click()" type="button">📂 Importer fichier(s)</button>
+        </div>
+        <div class="cam-wrap" id="camWrap">
+          <video id="camVid" autoplay playsinline muted></video>
+          <div class="cam-controls">
+            <button class="btn-capture" id="captureBtn" onclick="snapPhoto()" type="button">📸 Capturer</button>
+            <button class="btn-ghost" onclick="closeCam()" type="button">✕ Annuler</button>
+          </div>
+        </div>
+        <canvas id="snapCanvas"></canvas>
+        <div class="preview-container" id="previewContainer" style="display:none; gap:12px; margin-top:12px; flex-wrap:wrap"></div>
+        <div id="docStatus" style="text-align:center; margin-top:8px;"></div>
+      </div>
+      <div class="card">
+        <div class="terms-row">
+          <input type="checkbox" id="terms" onchange="calcP()">
+          <label for="terms">J'accepte que mes données personnelles soient traitées et conservées de manière sécurisée par l'hébergeur, conformément à la réglementation en vigueur.</label>
+        </div>
+      </div>
+      <div class="err-msg" id="errMsg"></div>
+      <button class="btn-submit" id="submitBtn" onclick="submitGuest()" type="button" disabled><span>Confirmer mon enregistrement</span><span>→</span></button>
+    </div>
+    <div class="success-view" id="successView">
+      <span class="s-icon">✅</span>
+      <h2>Enregistrement confirmé !</h2>
+      <p id="successTxt"></p>
+      <button class="btn-new" onclick="resetGuest()" type="button">+ Nouvel enregistrement</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW ADMIN -->
+<div class="view bg-admin" id="viewAdmin">
+  <div class="wrap-wide">
+    <div id="loginBox">
+      <div class="login-box">
+        <h2>🔐 Administration</h2>
+        <p>Accès réservé à l'hébergeur</p>
+        <div class="login-err" id="loginErr">Identifiants incorrects</div>
+        <div class="field" style="margin-bottom:12px"><label>Identifiant</label><input type="text" id="loginUser" placeholder="admin" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <div class="field" style="margin-bottom:14px"><label>Mot de passe</label><input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="btn-login" onclick="doLogin()" type="button">Connexion</button>
+      </div>
+    </div>
+    <div class="admin-wrap" id="adminDash">
+      <div class="admin-header">
+        <div><h2>📋 Tableau de bord</h2><p id="adminWelcome" style="color:var(--muted);font-size:0.82rem"></p></div>
+        <button class="btn-ghost" onclick="doLogout()" style="border-color:rgba(201,112,112,0.4);color:var(--danger)" type="button">🚪 Déconnexion</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><span class="stat-num" id="statTotal">0</span><div class="stat-lbl">Total clients</div></div>
+        <div class="stat-card"><span class="stat-num" id="statToday">0</span><div class="stat-lbl">Aujourd'hui</div></div>
+        <div class="stat-card"><span class="stat-num" id="statActive">0</span><div class="stat-lbl">Séjours actifs</div></div>
+        <div class="stat-card"><span class="stat-num" id="statDocs">0</span><div class="stat-lbl">Docs reçus</div></div>
+      </div>
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="🔍  Rechercher nom, email, numéro..." oninput="renderTable()">
+        <select id="filterStatus" onchange="renderTable()">
+          <option value="">Tous les séjours</option>
+          <option value="active">Actifs</option>
+          <option value="past">Passés</option>
+          <option value="future">À venir</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Client</th><th>Séjour</th><th>Nuits</th><th>Document</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody id="guestTbody"></tbody>
+        </table>
+      </div>
+      
+      <!-- GOOGLE DRIVE SETTINGS CARD -->
+      <div class="card" style="margin-top:2rem;">
+        <div class="sec-title"><div class="sec-icon">💾</div> Intégration Google Drive</div>
+        <div class="g2" style="margin-bottom:1rem">
+          <div class="field">
+            <label>Client ID Google OAuth</label>
+            <input type="text" id="gdriveClientId" placeholder="client_id.apps.googleusercontent.com">
+          </div>
+          <div class="field">
+            <label>Nom du dossier Drive</label>
+            <input type="text" id="gdriveFolderName" placeholder="Fiches Enregistrement">
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+          <button class="btn-ghost" onclick="saveDriveSettings()" type="button">💾 Enregistrer les réglages</button>
+          <button class="btn-ghost" id="btnConnectDrive" onclick="connectDrive()" type="button" style="background:rgba(123,174,212,0.1); border-color:var(--info); color:var(--info)">🔗 Connecter Google Drive</button>
+          <span id="gdriveStatusText" style="font-size:0.82rem; color:var(--muted)">Déconnecté</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Fiche client</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-grid" id="modalGrid"></div>
+      <div id="modalAccompanyingSection"></div>
+      <div id="modalDocSection"></div>
+      <div class="modal-footer">
+        <button class="btn-pdf" onclick="exportPDF(currentGuest)" type="button">📄 Télécharger fiche PDF</button>
+        <button class="btn-pdf" id="btnUploadDrive" onclick="uploadCurrentGuestToDrive()" type="button" style="background:linear-gradient(135deg, var(--info), #4A7FA8); color:#0C0A0E;">💾 Envoyer sur Drive</button>
+        <button class="btn-del" onclick="deleteGuest(currentGuest.id)" type="button">🗑 Supprimer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// State Management Variables
+let documentImages = [];
+let camStream = null;
+let currentGuest = null;
+
+// View Navigation Logic
+function showView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-nav'));
+
+  if (view === 'guest') {
+    document.getElementById('viewGuest').classList.add('active');
+    document.getElementById('navGuest').classList.add('active-nav');
+  } else if (view === 'admin') {
+    document.getElementById('viewAdmin').classList.add('active');
+    document.getElementById('navAdmin').classList.add('active-nav');
+    
+    // Check if user is authenticated in the current session
+    const isAuthenticated = sessionStorage.getItem('adminAuth') === 'true';
+    if (isAuthenticated) {
+      document.getElementById('loginBox').style.display = 'none';
+      document.getElementById('adminDash').style.display = 'block';
+      updateStats();
+      renderTable();
+      if (typeof loadDriveSettings === 'function') {
+        loadDriveSettings();
+      }
+    } else {
+      document.getElementById('loginBox').style.display = 'block';
+      document.getElementById('adminDash').style.display = 'none';
+    }
+  }
+}
+
+// Accompanying Guests Dynamic Forms
+function updateAdditionalGuests() {
+  const val = document.getElementById('guests').value;
+  const card = document.getElementById('additionalGuestsCard');
+  const list = document.getElementById('additionalGuestsList');
+  
+  let numAccompanying = 0;
+  if (val === '5+') {
+    numAccompanying = 4;
+  } else {
+    numAccompanying = parseInt(val) - 1;
+  }
+  
+  list.innerHTML = '';
+  
+  if (numAccompanying > 0) {
+    card.style.display = 'block';
+    for (let i = 1; i <= numAccompanying; i++) {
+      const isLast = (i === numAccompanying);
+      const borderStyle = isLast ? '' : 'border-bottom:0.5px solid var(--border);padding-bottom:1.5rem;margin-bottom:1.5rem;';
+      
+      const row = document.createElement('div');
+      row.className = 'accompanying-guest-row';
+      row.style.cssText = borderStyle;
+      row.innerHTML = `
+        <div style="font-weight:500;color:var(--gold2);font-size:0.9rem;margin-bottom:0.75rem;">Voyageur Accompagnant #${i}</div>
+        <div class="g2">
+          <div class="field">
+            <label>Prénom <span class="req">*</span></label>
+            <input type="text" class="accompanying-firstname" placeholder="Ex: Jean" oninput="calcP()">
+          </div>
+          <div class="field">
+            <label>Nom <span class="req">*</span></label>
+            <input type="text" class="accompanying-lastname" placeholder="Ex: Dupont" oninput="calcP()">
+          </div>
+          <div class="field">
+            <label>Nationalité <span class="req">*</span></label>
+            <select class="accompanying-nationality" onchange="calcP()">
+              <option value="">Sélectionner...</option>
+              <option>Marocaine</option>
+              <option>Française</option>
+              <option>Espagnole</option>
+              <option>Algérienne</option>
+              <option>Tunisienne</option>
+              <option>Américaine</option>
+              <option>Britannique</option>
+              <option>Italienne</option>
+              <option>Autre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>N° CIN ou Passeport <span class="req">*</span></label>
+            <input type="text" class="accompanying-doc" placeholder="Ex: AB123456" oninput="calcP()" style="text-transform:uppercase">
+          </div>
+        </div>
+      `;
+      list.appendChild(row);
+    }
+  } else {
+    card.style.display = 'none';
+  }
+}
+
+// Progress Indicator Logic
+function calcP() {
+  const fields = [
+    document.getElementById('firstName').value.trim(),
+    document.getElementById('lastName').value.trim(),
+    document.getElementById('dob').value,
+    document.getElementById('nationality').value,
+    document.getElementById('phone').value.trim(),
+    document.getElementById('email').value.trim(),
+    document.getElementById('checkin').value,
+    document.getElementById('checkout').value,
+    document.getElementById('docType').value,
+    document.getElementById('docNumber').value.trim(),
+    document.getElementById('terms').checked ? 'checked' : ''
+  ];
+  
+  let filledCount = fields.filter(val => val !== '').length;
+  
+  // Require at least one document photo
+  if (documentImages.length > 0) {
+    filledCount += 1;
+  }
+  
+  let totalFields = fields.length + 1; // 11 input fields + document image (at least one)
+  
+  // Accompanying guests fields
+  const accFirstNames = document.querySelectorAll('.accompanying-firstname');
+  const accLastNames = document.querySelectorAll('.accompanying-lastname');
+  const accNationalities = document.querySelectorAll('.accompanying-nationality');
+  const accDocs = document.querySelectorAll('.accompanying-doc');
+  
+  if (accFirstNames.length > 0) {
+    accFirstNames.forEach(el => {
+      if (el.value.trim() !== '') filledCount++;
+      totalFields++;
+    });
+    accLastNames.forEach(el => {
+      if (el.value.trim() !== '') filledCount++;
+      totalFields++;
+    });
+    accNationalities.forEach(el => {
+      if (el.value !== '') filledCount++;
+      totalFields++;
+    });
+    accDocs.forEach(el => {
+      if (el.value.trim() !== '') filledCount++;
+      totalFields++;
+    });
+  }
+  
+  const percentage = Math.round((filledCount / totalFields) * 100);
+  
+  const progFill = document.getElementById('progress');
+  const progLabel = document.getElementById('progLabel');
+  const submitBtn = document.getElementById('submitBtn');
+  
+  progFill.style.width = percentage + '%';
+  progLabel.innerText = percentage + '% complété';
+  
+  submitBtn.disabled = (percentage < 100);
+}
+
+// Webcam Snapshot Logic
+function openCam() {
+  const camWrap = document.getElementById('camWrap');
+  const camVid = document.getElementById('camVid');
+  
+  camWrap.style.display = 'block';
+  
+  // Update capture button text based on current count
+  const captureBtn = document.getElementById('captureBtn');
+  if (captureBtn) {
+    captureBtn.innerHTML = documentImages.length === 1 ? '📸 Capturer la 2ème photo' : '📸 Capturer la 1ère photo';
+  }
+  
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    .then(stream => {
+      camStream = stream;
+      camVid.srcObject = stream;
+    })
+    .catch(err => {
+      console.error("Camera access error:", err);
+      alert("Impossible d'accéder à la caméra. Veuillez vérifier les permissions ou importer un fichier.");
+      camWrap.style.display = 'none';
+    });
+}
+
+function snapPhoto() {
+  const camVid = document.getElementById('camVid');
+  const canvas = document.getElementById('snapCanvas');
+  
+  if (!camVid.srcObject) return;
+  
+  const width = camVid.videoWidth || 640;
+  const height = camVid.videoHeight || 480;
+  
+  canvas.width = width;
+  canvas.height = height;
+  
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(camVid, 0, 0, width, height);
+  
+  const dataUrl = canvas.toDataURL('image/jpeg');
+  if (documentImages.length < 2) {
+    documentImages.push(dataUrl);
+    renderPreviews();
+  }
+  
+  // Only close the camera if we have 2 images
+  if (documentImages.length >= 2) {
+    closeCam();
+  } else {
+    // Keep camera open and update capture button text
+    const captureBtn = document.getElementById('captureBtn');
+    if (captureBtn) {
+      captureBtn.innerHTML = '📸 Capturer la 2ème photo';
+    }
+  }
+  calcP();
+}
+
+function closeCam() {
+  const camWrap = document.getElementById('camWrap');
+  const camVid = document.getElementById('camVid');
+  
+  if (camStream) {
+    camStream.getTracks().forEach(track => track.stop());
+    camStream = null;
+  }
+  
+  camVid.srcObject = null;
+  camWrap.style.display = 'none';
+  
+  // Reset capture button text
+  const captureBtn = document.getElementById('captureBtn');
+  if (captureBtn) {
+    captureBtn.innerHTML = '📸 Capturer';
+  }
+}
+
+// File Drag & Drop and Select Logic
+function setDropZoneLoading(isLoading) {
+  const dropZone = document.getElementById('dropZone');
+  if (isLoading) {
+    dropZone.innerHTML = `
+      <input type="file" id="fileInput" accept="image/*" multiple disabled style="pointer-events: none;">
+      <div class="spinner" style="margin: 0 auto 8px; width: 24px; height: 24px; border-width: 3px;"></div>
+      <strong>Lecture du fichier en cours...</strong>
+      <span>Veuillez patienter</span>
+    `;
+  } else {
+    dropZone.innerHTML = `
+      <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFile(event)">
+      <div class="drop-icon">📎</div>
+      <strong>Glisser-déposer ou cliquer pour importer</strong>
+      <span>JPG, PNG — max 5 Mo (jusqu'à 2 images)</span>
+    `;
+  }
+}
+
+function handleFile(e) {
+  const files = Array.from(e.target.files);
+  e.target.value = ''; // Clear immediately to allow selecting the same file
+  
+  if (files && files.length > 0) {
+    const remaining = 2 - documentImages.length;
+    const toProcess = Math.min(files.length, remaining);
+    
+    if (toProcess > 0) {
+      setDropZoneLoading(true);
+      let processedCount = 0;
+      for (let i = 0; i < toProcess; i++) {
+        processFile(files[i], () => {
+          processedCount++;
+          if (processedCount === toProcess) {
+            setDropZoneLoading(false);
+            calcP();
+          }
+        });
+      }
+    }
+  }
+}
+
+function processFile(file, callback) {
+  if (!file.type.startsWith('image/')) {
+    alert("Veuillez sélectionner un fichier image (JPG, PNG).");
+    if (callback) callback();
+    return;
+  }
+  
+  if (file.size > 5 * 1024 * 1024) {
+    alert("Le fichier est trop volumineux (max 5 Mo).");
+    if (callback) callback();
+    return;
+  }
+  
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    if (documentImages.length < 2) {
+      documentImages.push(event.target.result);
+      renderPreviews();
+    }
+    closeCam();
+    if (callback) callback();
+  };
+  reader.onerror = function() {
+    alert("Erreur lors de la lecture du fichier.");
+    if (callback) callback();
+  };
+  reader.onabort = function() {
+    if (callback) callback();
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeDoc(index) {
+  documentImages.splice(index, 1);
+  renderPreviews();
+  calcP();
+}
+
+function renderPreviews() {
+  const container = document.getElementById('previewContainer');
+  container.innerHTML = '';
+  
+  if (documentImages.length > 0) {
+    container.style.display = 'flex';
+    documentImages.forEach((imgSrc, index) => {
+      const item = document.createElement('div');
+      item.style.cssText = 'position:relative; flex:1; min-width:140px; max-width:220px;';
+      item.innerHTML = `
+        <img src="${imgSrc}" style="width:100%; height:120px; object-fit:cover; border-radius:8px; border:0.5px solid var(--border)">
+        <button class="rm-btn" onclick="removeDoc(${index})" type="button">✕</button>
+      `;
+      container.appendChild(item);
+    });
+  } else {
+    container.style.display = 'none';
+  }
+  
+  const dropZone = document.getElementById('dropZone');
+  const camBtn = document.getElementById('camBtn');
+  const docStatus = document.getElementById('docStatus');
+  
+  if (documentImages.length >= 2) {
+    dropZone.style.display = 'none';
+    camBtn.disabled = true;
+    camBtn.style.opacity = '0.5';
+    docStatus.innerHTML = `<div class="doc-tag tag-ok">✓ 2 Documents importés</div>`;
+  } else {
+    dropZone.style.display = 'block';
+    camBtn.disabled = false;
+    camBtn.style.opacity = '1';
+    if (documentImages.length === 1) {
+      docStatus.innerHTML = `<div class="doc-tag tag-ok" style="background:rgba(184,149,90,0.1);color:var(--gold);border-color:rgba(184,149,90,0.2)">✓ 1 Document (Ajouter un 2ème si besoin)</div>`;
+    } else {
+      docStatus.innerHTML = '';
+    }
+  }
+}
+
+// Setup Drag & Drop Zone Listeners
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.style.borderColor = 'var(--gold)';
+  dropZone.style.background = 'rgba(184,149,90,0.08)';
+});
+dropZone.addEventListener('dragleave', () => {
+  dropZone.style.borderColor = 'rgba(184,149,90,0.25)';
+  dropZone.style.background = 'rgba(184,149,90,0.02)';
+});
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.style.borderColor = 'rgba(184,149,90,0.25)';
+  dropZone.style.background = 'rgba(184,149,90,0.02)';
+  
+  const files = e.dataTransfer.files;
+  if (files && files.length > 0) {
+    const remaining = 2 - documentImages.length;
+    const toProcess = Math.min(files.length, remaining);
+    
+    if (toProcess > 0) {
+      setDropZoneLoading(true);
+      let processedCount = 0;
+      for (let i = 0; i < toProcess; i++) {
+        processFile(files[i], () => {
+          processedCount++;
+          if (processedCount === toProcess) {
+            setDropZoneLoading(false);
+            calcP();
+          }
+        });
+      }
+    }
+  }
+});
+
+// Guest Form Submission
+function submitGuest() {
+  const errMsg = document.getElementById('errMsg');
+  errMsg.style.display = 'none';
+  
+  const accompanyingGuests = [];
+  const accFirstNames = document.querySelectorAll('.accompanying-firstname');
+  const accLastNames = document.querySelectorAll('.accompanying-lastname');
+  const accNationalities = document.querySelectorAll('.accompanying-nationality');
+  const accDocs = document.querySelectorAll('.accompanying-doc');
+  
+  for (let i = 0; i < accFirstNames.length; i++) {
+    accompanyingGuests.push({
+      firstName: accFirstNames[i].value.trim(),
+      lastName: accLastNames[i].value.trim(),
+      nationality: accNationalities[i].value,
+      doc: accDocs[i].value.trim().toUpperCase()
+    });
+  }
+  
+  const guest = {
+    id: 'G-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+    firstName: document.getElementById('firstName').value.trim(),
+    lastName: document.getElementById('lastName').value.trim(),
+    dob: document.getElementById('dob').value,
+    nationality: document.getElementById('nationality').value,
+    phone: document.getElementById('phone').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    checkin: document.getElementById('checkin').value,
+    checkout: document.getElementById('checkout').value,
+    guests: document.getElementById('guests').value,
+    purpose: document.getElementById('purpose').value,
+    notes: document.getElementById('notes').value.trim(),
+    docType: document.getElementById('docType').value,
+    docNumber: document.getElementById('docNumber').value.trim().toUpperCase(),
+    documentImages: documentImages,
+    accompanyingGuests: accompanyingGuests,
+    timestamp: new Date().toISOString()
+  };
+  
+  // Validation checks
+  let accValid = true;
+  accompanyingGuests.forEach(g => {
+    if (!g.firstName || !g.lastName || !g.nationality || !g.doc) {
+      accValid = false;
+    }
+  });
+  
+  if (!guest.firstName || !guest.lastName || !guest.dob || !guest.nationality || 
+      !guest.phone || !guest.email || !guest.checkin || !guest.checkout || 
+      !guest.docType || !guest.docNumber || !document.getElementById('terms').checked || 
+      documentImages.length === 0 || !accValid) {
+    errMsg.innerText = "Veuillez remplir tous les champs obligatoires (*), importer une pièce d'identité et accepter les conditions.";
+    errMsg.style.display = 'block';
+    return;
+  }
+  
+  const submitBtn = document.getElementById('submitBtn');
+  const origBtnContent = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<div class="spinner"></div><span>Enregistrement...</span>';
+  
+  setTimeout(() => {
+    try {
+      let db = [];
+      try {
+        db = JSON.parse(localStorage.getItem('guestsDB')) || [];
+      } catch (e) {
+        console.error("Local Storage parse error:", e);
+      }
+      
+      db.push(guest);
+      localStorage.setItem('guestsDB', JSON.stringify(db));
+      
+      // Auto-upload to Google Drive if connected
+      if (typeof uploadGuestDataToDrive === 'function') {
+        uploadGuestDataToDrive(guest);
+      }
+      
+      document.getElementById('guestForm').style.display = 'none';
+      document.getElementById('successView').style.display = 'block';
+      
+      const inDateFormatted = new Date(guest.checkin).toLocaleDateString('fr-FR');
+      const outDateFormatted = new Date(guest.checkout).toLocaleDateString('fr-FR');
+      
+      document.getElementById('successTxt').innerHTML = 
+        `Merci <strong>${guest.firstName} ${guest.lastName}</strong>, votre séjour du <strong>${inDateFormatted}</strong> au <strong>${outDateFormatted}</strong> a été enregistré avec succès.`;
+        
+    } catch (err) {
+      console.error("Local Storage save error:", err);
+      errMsg.innerText = "Erreur de stockage : L'espace de stockage local est peut-être plein.";
+      errMsg.style.display = 'block';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = origBtnContent;
+    }
+  }, 1000);
+}
+
+function resetGuest() {
+  document.getElementById('firstName').value = '';
+  document.getElementById('lastName').value = '';
+  document.getElementById('dob').value = '';
+  document.getElementById('nationality').value = '';
+  document.getElementById('phone').value = '';
+  document.getElementById('email').value = '';
+  document.getElementById('checkin').value = '';
+  document.getElementById('checkout').value = '';
+  document.getElementById('guests').value = '1';
+  document.getElementById('purpose').value = '';
+  document.getElementById('notes').value = '';
+  document.getElementById('docType').value = '';
+  document.getElementById('docNumber').value = '';
+  document.getElementById('terms').checked = false;
+  
+  updateAdditionalGuests();
+  
+  documentImages = [];
+  renderPreviews();
+  document.getElementById('fileInput').value = '';
+  
+  document.getElementById('successView').style.display = 'none';
+  document.getElementById('guestForm').style.display = 'block';
+  
+  calcP();
+}
+
+// Host Dashboard Administration Logins
+function doLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  const err = document.getElementById('loginErr');
+  
+  if (typeof AppConfig !== 'undefined' && user === AppConfig.admin.user && pass === AppConfig.admin.pass) {
+    sessionStorage.setItem('adminAuth', 'true');
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('adminDash').style.display = 'block';
+    err.style.display = 'none';
+    
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+    
+    updateStats();
+    renderTable();
+  } else {
+    err.style.display = 'block';
+  }
+}
+
+function doLogout() {
+  sessionStorage.removeItem('adminAuth');
+  document.getElementById('adminDash').style.display = 'none';
+  document.getElementById('loginBox').style.display = 'block';
+}
+
+// Dashboard statistics
+function updateStats() {
+  let db = [];
+  try {
+    db = JSON.parse(localStorage.getItem('guestsDB')) || [];
+  } catch(e) {}
+  
+  const total = db.length;
+  
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todayArrivals = db.filter(g => g.checkin === todayStr).length;
+  
+  const activeStays = db.filter(g => todayStr >= g.checkin && todayStr <= g.checkout).length;
+  const docsCount = db.filter(g => (g.documentImages && g.documentImages.length > 0) || g.documentImage).length;
+  
+  document.getElementById('statTotal').innerText = total;
+  document.getElementById('statToday').innerText = todayArrivals;
+  document.getElementById('statActive').innerText = activeStays;
+  document.getElementById('statDocs').innerText = docsCount;
+  
+  document.getElementById('adminWelcome').innerText = `Ravi de vous revoir, admin !`;
+}
+
+// Table Listing Rendering
+function renderTable() {
+  let db = [];
+  try {
+    db = JSON.parse(localStorage.getItem('guestsDB')) || [];
+  } catch(e) {}
+  
+  const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+  const filterStatus = document.getElementById('filterStatus').value;
+  const todayStr = new Date().toISOString().split('T')[0];
+  
+  const filtered = db.filter(g => {
+    // Search filter
+    const matchesSearch = 
+      g.firstName.toLowerCase().includes(searchQuery) ||
+      g.lastName.toLowerCase().includes(searchQuery) ||
+      g.email.toLowerCase().includes(searchQuery) ||
+      g.phone.includes(searchQuery) ||
+      g.docNumber.toLowerCase().includes(searchQuery);
+      
+    if (!matchesSearch) return false;
+    
+    // Status filter
+    if (filterStatus === 'active') {
+      return todayStr >= g.checkin && todayStr <= g.checkout;
+    } else if (filterStatus === 'past') {
+      return todayStr > g.checkout;
+    } else if (filterStatus === 'future') {
+      return todayStr < g.checkin;
+    }
+    
+    return true;
+  });
+  
+  // Sort: newest registration first
+  filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+  
+  const tbody = document.getElementById('guestTbody');
+  tbody.innerHTML = '';
+  
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Aucun enregistrement trouvé</td></tr>`;
+    return;
+  }
+  
+  filtered.forEach(g => {
+    const tr = document.createElement('tr');
+    tr.onclick = () => openGuestModal(g.id);
+    
+    // Calculate stays nights duration
+    const diffTime = Math.abs(new Date(g.checkout) - new Date(g.checkin));
+    const nights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    let statusBadge = '';
+    if (todayStr >= g.checkin && todayStr <= g.checkout) {
+      statusBadge = '<span class="badge badge-ok">Actif</span>';
+    } else if (todayStr > g.checkout) {
+      statusBadge = '<span class="badge" style="background:rgba(255,255,255,0.06);color:var(--muted);border:0.5px solid rgba(255,255,255,0.1)">Passé</span>';
+    } else {
+      statusBadge = '<span class="badge badge-pending">À venir</span>';
+    }
+    
+    const checkinFormatted = new Date(g.checkin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    const checkoutFormatted = new Date(g.checkout).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    
+    tr.innerHTML = `
+      <td>
+        <div style="font-weight:500;color:var(--gold2)">${g.firstName} ${g.lastName}</div>
+        <div style="font-size:0.72rem;color:var(--muted)">${g.email} • ${g.phone}</div>
+      </td>
+      <td>
+        <div>Du ${checkinFormatted} au ${checkoutFormatted}</div>
+        <div style="font-size:0.72rem;color:var(--muted)">${g.purpose || 'Vacances'}</div>
+      </td>
+      <td>${nights} nuits</td>
+      <td><span style="opacity:0.85">${g.docType} (${g.docNumber})</span></td>
+      <td>${statusBadge}</td>
+      <td>
+        <div class="action-btns" onclick="event.stopPropagation()">
+          <button class="btn-sm" onclick="openGuestModal('${g.id}')">👁 Voir</button>
+          <button class="btn-sm del" onclick="confirmDelete('${g.id}')">🗑 Supprimer</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function confirmDelete(id) {
+  if (confirm("Voulez-vous vraiment supprimer cet enregistrement ?")) {
+    deleteGuest(id);
+  }
+}
+
+function deleteGuest(id) {
+  let db = [];
+  try {
+    db = JSON.parse(localStorage.getItem('guestsDB')) || [];
+  } catch(e) {}
+  
+  db = db.filter(g => g.id !== id);
+  localStorage.setItem('guestsDB', JSON.stringify(db));
+  
+  closeModal();
+  updateStats();
+  renderTable();
+}
+
+// Client detailed card Modal
+function openGuestModal(id) {
+  let db = [];
+  try {
+    db = JSON.parse(localStorage.getItem('guestsDB')) || [];
+  } catch(e) {}
+  
+  const guest = db.find(g => g.id === id);
+  if (!guest) return;
+  
+  currentGuest = guest;
+  
+  document.getElementById('modalTitle').innerText = `Fiche Client — ${guest.firstName} ${guest.lastName}`;
+  
+  const diffTime = Math.abs(new Date(guest.checkout) - new Date(guest.checkin));
+  const nightsCount = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  
+  const checkinLong = new Date(guest.checkin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const checkoutLong = new Date(guest.checkout).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const dobLong = new Date(guest.dob).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  
+  const grid = document.getElementById('modalGrid');
+  grid.innerHTML = `
+    <div class="info-item"><label>Prénom & Nom</label><span>${guest.firstName} ${guest.lastName}</span></div>
+    <div class="info-item"><label>Date de naissance</label><span>${dobLong}</span></div>
+    <div class="info-item"><label>Nationalité</label><span>${guest.nationality}</span></div>
+    <div class="info-item"><label>Téléphone</label><span>${guest.phone}</span></div>
+    <div class="info-item fw"><label>Email</label><span>${guest.email}</span></div>
+    <div class="info-item"><label>Séjour</label><span>Du ${checkinLong}<br>Au ${checkoutLong}</span></div>
+    <div class="info-item"><label>Détails du séjour</label><span>${nightsCount} nuits • ${guest.guests} voyageur(s)</span></div>
+    <div class="info-item fw"><label>Objet du séjour</label><span>${guest.purpose || 'Non spécifié'}</span></div>
+    ${guest.notes ? `<div class="info-item fw"><label>Remarques particulières</label><span>${guest.notes}</span></div>` : ''}
+    <div class="info-item"><label>Pièce d'identité</label><span>${guest.docType}</span></div>
+    <div class="info-item"><label>Numéro de document</label><span>${guest.docNumber}</span></div>
+  `;
+  
+  // Render accompanying guests
+  const accSection = document.getElementById('modalAccompanyingSection');
+  if (guest.accompanyingGuests && guest.accompanyingGuests.length > 0) {
+    accSection.innerHTML = `
+      <div style="margin-top:1.25rem; border-top:0.5px solid var(--border); padding-top:1rem;">
+        <label style="font-size:0.68rem;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;display:block;margin-bottom:8px">Voyageurs accompagnants (${guest.accompanyingGuests.length})</label>
+        <div style="background:rgba(255,255,255,0.02); border:0.5px solid var(--border); border-radius:8px; overflow:hidden;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+            <thead>
+              <tr style="background:rgba(184,149,90,0.05); border-bottom:0.5px solid var(--border)">
+                <th style="padding:8px 12px; text-align:left; color:var(--muted); font-size:0.7rem; font-weight:500;">Nom & Prénom</th>
+                <th style="padding:8px 12px; text-align:left; color:var(--muted); font-size:0.7rem; font-weight:500;">Nationalité</th>
+                <th style="padding:8px 12px; text-align:left; color:var(--muted); font-size:0.7rem; font-weight:500;">N° Document</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${guest.accompanyingGuests.map(acc => {
+                const fullName = acc.firstName ? `${acc.firstName} ${acc.lastName}` : (acc.name || '');
+                return `
+                  <tr style="border-bottom:0.5px solid rgba(184,149,90,0.05)">
+                    <td style="padding:8px 12px; color:var(--gold2)">${fullName}</td>
+                    <td style="padding:8px 12px; color:var(--text)">${acc.nationality}</td>
+                    <td style="padding:8px 12px; color:var(--text); text-transform:uppercase">${acc.doc}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else {
+    accSection.innerHTML = '';
+  }
+  
+  // Render document images with support for 1 or 2 images and backwards compatibility
+  const docSection = document.getElementById('modalDocSection');
+  const imgs = guest.documentImages || (guest.documentImage ? [guest.documentImage] : []);
+  
+  if (imgs.length > 0) {
+    let imagesHtml = '';
+    imgs.forEach((img, idx) => {
+      imagesHtml += `
+        <div style="flex:1; min-width:140px; margin-top:10px;">
+          <a href="${img}" target="_blank">
+            <img src="${img}" class="modal-doc-img" alt="Pièce d'identité ${idx+1}">
+          </a>
+        </div>
+      `;
+    });
+    
+    docSection.innerHTML = `
+      <div style="margin-top:1.25rem; border-top:0.5px solid var(--border); padding-top:1rem;">
+        <label style="font-size:0.68rem;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;display:block;margin-bottom:6px">Pièce(s) d'identité importée(s)</label>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          ${imagesHtml}
+        </div>
+      </div>
+    `;
+  } else {
+    docSection.innerHTML = `
+      <div style="margin-top:1.25rem;text-align:center;padding:1.5rem;background:rgba(255,255,255,0.02);border:0.5px dashed var(--border);border-radius:8px;color:var(--muted);font-size:0.8rem">
+        Aucun document numérisé
+      </div>
+    `;
+  }
+  
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+  currentGuest = null;
+}
+
+// Generate elegant PDF of registration card
+// Generate elegant PDF of registration card
+function buildPDFDocument(guest) {
+  if (!guest) return null;
+  
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p', 'mm', 'a4');
+  
+  // Design Helpers
+  function drawSectionHeader(doc, title, y) {
+    doc.setFillColor(248, 245, 239); // soft warm gold tint background
+    doc.rect(15, y, 180, 7, 'F');
+    doc.setDrawColor(220, 215, 205);
+    doc.setLineWidth(0.25);
+    doc.rect(15, y, 180, 7);
+    
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.setTextColor(139, 109, 58); // elegant deep gold/bronze color
+    doc.text(title, 18, y + 4.8);
+  }
+  
+  function drawFieldBox(doc, label, value, x, y, w, h) {
+    doc.setDrawColor(220, 215, 205);
+    doc.setLineWidth(0.25);
+    doc.rect(x, y, w, h);
+    
+    // Field Label
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(140, 120, 90); // soft warm brown
+    doc.text(label.toUpperCase(), x + 3.5, y + 4.5);
+    
+    // Field Value
+    doc.setFont("Helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(20, 20, 20); // dark text
+    doc.text(String(value || ''), x + 3.5, y + 9.2);
+  }
+  
+  function drawAccompanyingTable(doc, accompanyingGuests, y) {
+    doc.setFillColor(248, 245, 239);
+    doc.rect(15, y, 180, 6, 'F');
+    doc.setDrawColor(220, 215, 205);
+    doc.setLineWidth(0.25);
+    doc.rect(15, y, 180, 6);
+    
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(140, 120, 90);
+    doc.text("NOM & PRÉNOM / FULL NAME", 18, y + 4.2);
+    doc.text("NATIONALITÉ / NATIONALITY", 93, y + 4.2);
+    doc.text("N° DOCUMENT / ID NUMBER", 143, y + 4.2);
+    
+    let currentY = y + 6;
+    doc.setFont("Helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(20, 20, 20);
+    
+    accompanyingGuests.forEach(acc => {
+      doc.rect(15, currentY, 180, 6);
+      doc.line(90, currentY, 90, currentY + 6);
+      doc.line(140, currentY, 140, currentY + 6);
+      
+      const fullName = acc.firstName ? `${acc.firstName} ${acc.lastName}` : (acc.name || '');
+      doc.text(fullName, 18, currentY + 4.2);
+      doc.text(acc.nationality, 93, currentY + 4.2);
+      doc.text(acc.doc, 143, currentY + 4.2);
+      
+      currentY += 6;
+    });
+    
+    return currentY;
+  }
+  
+  // 1. Header Section
+  doc.setDrawColor(184, 149, 90); // Gold line accent
+  doc.setLineWidth(1.5);
+  doc.line(15, 15, 195, 15);
+  
+  doc.setFont("Helvetica", "bold");
+  doc.setFontSize(16);
+  doc.setTextColor(12, 10, 14);
+  doc.text("FICHE D'ENREGISTREMENT VOYAGEUR", 15, 24);
+  
+  doc.setFont("Helvetica", "italic");
+  doc.setFontSize(9.5);
+  doc.setTextColor(184, 149, 90);
+  doc.text("Guest Registration Card", 15, 29);
+  
+  // Metadata on right side
+  doc.setFont("Helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(120, 120, 120);
+  const createdDate = new Date(guest.timestamp).toLocaleDateString('fr-FR') + ' ' + new Date(guest.timestamp).toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'});
+  doc.text(`Enregistré le : ${createdDate}`, 195, 22, { align: 'right' });
+  doc.text(`ID : ${guest.id}`, 195, 27, { align: 'right' });
+  
+  doc.setDrawColor(220, 215, 205);
+  doc.setLineWidth(0.5);
+  doc.line(15, 33, 195, 33);
+  
+  let yOffset = 39;
+  
+  // 2. Section: Personal Details
+  drawSectionHeader(doc, "1. INFORMATIONS PERSONNELLES / PERSONAL DETAILS", yOffset);
+  yOffset += 7;
+  
+  const fullName = `${guest.firstName} ${guest.lastName}`;
+  drawFieldBox(doc, "Nom & Prénom / Full Name", fullName, 15, yOffset, 90, 12);
+  drawFieldBox(doc, "Téléphone / Phone Number", guest.phone, 105, yOffset, 90, 12);
+  yOffset += 12;
+  
+  const dobFormatted = new Date(guest.dob).toLocaleDateString('fr-FR');
+  drawFieldBox(doc, "Date de naissance / DOB", dobFormatted, 15, yOffset, 60, 12);
+  drawFieldBox(doc, "Nationalité / Nationality", guest.nationality, 75, yOffset, 60, 12);
+  drawFieldBox(doc, "Email", guest.email, 135, yOffset, 60, 12);
+  yOffset += 12;
+  
+  drawFieldBox(doc, "Type de document / ID Type", guest.docType, 15, yOffset, 90, 12);
+  drawFieldBox(doc, "Numéro de document / ID Number", guest.docNumber, 105, yOffset, 90, 12);
+  yOffset += 12;
+  
+  yOffset += 4; // spacing
+  
+  // 3. Section: Stay Details
+  drawSectionHeader(doc, "2. DÉTAILS DU SÉJOUR / STAY DETAILS", yOffset);
+  yOffset += 7;
+  
+  const checkinFormatted = new Date(guest.checkin).toLocaleDateString('fr-FR');
+  const checkoutFormatted = new Date(guest.checkout).toLocaleDateString('fr-FR');
+  const diffTime = Math.abs(new Date(guest.checkout) - new Date(guest.checkin));
+  const nightsCount = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  
+  drawFieldBox(doc, "Date d'arrivée / Arrival", checkinFormatted, 15, yOffset, 60, 12);
+  drawFieldBox(doc, "Date de départ / Departure", checkoutFormatted, 75, yOffset, 60, 12);
+  drawFieldBox(doc, "Nombre de nuits / Nights", nightsCount, 135, yOffset, 60, 12);
+  yOffset += 12;
+  
+  drawFieldBox(doc, "Nombre de Voyageurs / Guests", guest.guests, 15, yOffset, 60, 12);
+  drawFieldBox(doc, "Objet du séjour / Purpose", guest.purpose || 'Tourisme / Vacances', 75, yOffset, 120, 12);
+  yOffset += 12;
+  
+  if (guest.notes) {
+    drawFieldBox(doc, "Remarques particulières / Special Remarks", guest.notes, 15, yOffset, 180, 12);
+    yOffset += 12;
+  }
+  
+  yOffset += 4; // spacing
+  
+  // 4. Section: Accompanying Guests (if count > 1)
+  let sectionIndex = 3;
+  if (guest.accompanyingGuests && guest.accompanyingGuests.length > 0) {
+    drawSectionHeader(doc, `${sectionIndex}. VOYAGEURS ACCOMPAGNANTS / ACCOMPANYING GUESTS`, yOffset);
+    yOffset += 7;
+    yOffset = drawAccompanyingTable(doc, guest.accompanyingGuests, yOffset);
+    yOffset += 4;
+    sectionIndex++;
+  }
+  
+  // 5. Section: Documents & Signatures (Drawn side-by-side to guarantee single-page fitting)
+  drawSectionHeader(doc, `${sectionIndex}. DOCUMENTS & SIGNATURE / DOCUMENTS & SIGNATURE`, yOffset);
+  yOffset += 7;
+  
+  const imgY = yOffset;
+  const imgHeight = 38;
+  const imgWidth = 52;
+  const sigWidth = 66;
+  
+  const imgs = guest.documentImages || (guest.documentImage ? [guest.documentImage] : []);
+  
+  // Document 1 Frame/Image
+  if (imgs.length > 0 && imgs[0]) {
+    try {
+      doc.addImage(imgs[0], 'JPEG', 15, imgY, imgWidth, imgHeight);
+      doc.setDrawColor(184, 149, 90);
+      doc.setLineWidth(0.3);
+      doc.rect(15, imgY, imgWidth, imgHeight);
+    } catch (e) {
+      console.error(e);
+      doc.setDrawColor(220, 215, 205);
+      doc.rect(15, imgY, imgWidth, imgHeight);
+      doc.setFont("Helvetica", "italic");
+      doc.setFontSize(7.5);
+      doc.setTextColor(150, 150, 150);
+      doc.text("[Image 1 non supportée]", 18, imgY + imgHeight / 2);
+    }
+  } else {
+    doc.setDrawColor(220, 215, 205);
+    doc.rect(15, imgY, imgWidth, imgHeight);
+    doc.setFont("Helvetica", "italic");
+    doc.setFontSize(7.5);
+    doc.setTextColor(150, 150, 150);
+    doc.text("Aucun document numérisé", 17, imgY + imgHeight / 2);
+  }
+  
+  // Document 2 Frame/Image
+  if (imgs.length > 1 && imgs[1]) {
+    try {
+      doc.addImage(imgs[1], 'JPEG', 72, imgY, imgWidth, imgHeight);
+      doc.setDrawColor(184, 149, 90);
+      doc.setLineWidth(0.3);
+      doc.rect(72, imgY, imgWidth, imgHeight);
+    } catch (e) {
+      console.error(e);
+      doc.setDrawColor(220, 215, 205);
+      doc.rect(72, imgY, imgWidth, imgHeight);
+      doc.setFont("Helvetica", "italic");
+      doc.setFontSize(7.5);
+      doc.setTextColor(150, 150, 150);
+      doc.text("[Image 2 non supportée]", 75, imgY + imgHeight / 2);
+    }
+  } else {
+    doc.setDrawColor(220, 215, 205);
+    doc.rect(72, imgY, imgWidth, imgHeight);
+    doc.setFont("Helvetica", "italic");
+    doc.setFontSize(7.5);
+    doc.setTextColor(150, 150, 150);
+    doc.text("Pas de 2ème document", 75, imgY + imgHeight / 2);
+  }
+  
+  // Signature Box (Right Column)
+  doc.setDrawColor(220, 215, 205);
+  doc.setLineWidth(0.25);
+  doc.rect(129, imgY, sigWidth, imgHeight);
+  
+  doc.setFont("Helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(140, 120, 90);
+  doc.text("SIGNATURE DU VOYAGEUR", 132.5, imgY + 4.5);
+  
+  doc.setFont("Helvetica", "italic");
+  doc.setFontSize(6);
+  doc.setTextColor(150, 150, 150);
+  doc.text("Lu et approuvé / Read and approved", 132.5, imgY + imgHeight - 3);
+  
+  doc.setDrawColor(200, 200, 200);
+  doc.setLineWidth(0.2);
+  doc.line(134, imgY + imgHeight - 10, 190, imgY + imgHeight - 10);
+  
+  // A4 Footer
+  doc.setFont("Helvetica", "normal");
+  doc.setFontSize(7);
+  doc.setTextColor(160, 160, 160);
+  doc.text(`Fiche d'enregistrement générée automatiquement le ${new Date(guest.timestamp).toLocaleString('fr-FR')}`, 15, 285);
+  doc.text(`ID unique : ${guest.id}`, 15, 289);
+  
+  return doc;
+}
+
+function exportPDF(guest) {
+  if (!guest) return;
+  const doc = buildPDFDocument(guest);
+  if (doc) {
+    doc.save(`fiche_${guest.lastName.toLowerCase()}_${guest.firstName.toLowerCase()}.pdf`);
+  }
+}
+
+// ==========================================
+// Google Drive Integration Logic
+// ==========================================
+
+let tokenClient = null;
+
+function initTokenClient() {
+  const clientId = localStorage.getItem('gdrive_client_id') || (typeof AppConfig !== 'undefined' ? AppConfig.googleDrive.clientId : '');
+  if (!clientId || typeof google === 'undefined') return;
+  
+  try {
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/drive.file',
+      callback: (tokenResponse) => {
+        if (tokenResponse && tokenResponse.access_token) {
+          sessionStorage.setItem('gdrive_token', tokenResponse.access_token);
+          alert("Google Drive connecté avec succès !");
+          updateDriveStatus();
+        }
+      },
+    });
+  } catch (err) {
+    console.error("Failed to initialize Google Identity Client:", err);
+  }
+}
+
+function connectDrive() {
+  if (!tokenClient) {
+    initTokenClient();
+  }
+  if (!tokenClient) {
+    alert("Veuillez d'abord configurer le Client ID dans les réglages et cliquer sur Enregistrer.");
+    return;
+  }
+  tokenClient.requestAccessToken({ prompt: 'consent' });
+}
+
+function saveDriveSettings() {
+  const clientId = document.getElementById('gdriveClientId').value.trim();
+  const folderName = document.getElementById('gdriveFolderName').value.trim() || 'Fiches Enregistrement';
+  
+  localStorage.setItem('gdrive_client_id', clientId);
+  localStorage.setItem('gdrive_folder_name', folderName);
+  
+  alert("Réglages Google Drive enregistrés !");
+  initTokenClient();
+  updateDriveStatus();
+}
+
+function loadDriveSettings() {
+  const clientId = localStorage.getItem('gdrive_client_id') || (typeof AppConfig !== 'undefined' ? AppConfig.googleDrive.clientId : '');
+  const defaultFolder = typeof AppConfig !== 'undefined' ? AppConfig.googleDrive.defaultFolderName : 'Fiches Enregistrement';
+  const folderName = localStorage.getItem('gdrive_folder_name') || defaultFolder;
+  
+  document.getElementById('gdriveClientId').value = clientId;
+  document.getElementById('gdriveFolderName').value = folderName;
+  
+  updateDriveStatus();
+}
+
+function updateDriveStatus() {
+  const statusText = document.getElementById('gdriveStatusText');
+  if (!statusText) return;
+  
+  const token = sessionStorage.getItem('gdrive_token');
+  const clientId = localStorage.getItem('gdrive_client_id') || (typeof AppConfig !== 'undefined' ? AppConfig.googleDrive.clientId : '');
+  
+  if (!clientId) {
+    statusText.innerHTML = "❌ Non configuré";
+    statusText.style.color = "var(--danger)";
+  } else if (!token) {
+    statusText.innerHTML = "⚠️ Configuré, en attente de connexion";
+    statusText.style.color = "var(--gold)";
+  } else {
+    statusText.innerHTML = "✓ Connecté et opérationnel";
+    statusText.style.color = "var(--success)";
+  }
+}
+
+// Convert dataURL to Blob for uploading base64 document snapshots
+function dataURLtoBlob(dataurl) {
+  try {
+    const arr = dataurl.split(',');
+    const mime = arr[0].match(/:(.*?);/)[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) {
+      u8arr[n] = bstr.charCodeAt(n);
+    }
+    return new Blob([u8arr], { type: mime });
+  } catch (e) {
+    console.error("dataURLtoBlob conversion failed:", e);
+    return null;
+  }
+}
+
+// Retrieve or create folder by name
+async function getOrCreateFolder(token, folderName) {
+  const query = `name = '${folderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
+  const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}`;
+  
+  const response = await fetch(searchUrl, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  
+  if (response.status === 401) {
+    sessionStorage.removeItem('gdrive_token');
+    if (typeof updateDriveStatus === 'function') updateDriveStatus();
+    throw new Error("Session Google Drive expirée. Veuillez reconnecter votre compte.");
+  }
+  
+  if (!response.ok) {
+    throw new Error("Erreur de recherche du dossier sur Google Drive");
+  }
+  
+  const data = await response.json();
+  if (data.files && data.files.length > 0) {
+    return data.files[0].id;
+  }
+  
+  // Folder doesn't exist, create it
+  const createUrl = 'https://www.googleapis.com/drive/v3/files';
+  const createResponse = await fetch(createUrl, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      name: folderName,
+      mimeType: 'application/vnd.google-apps.folder'
+    })
+  });
+  
+  if (createResponse.status === 401) {
+    sessionStorage.removeItem('gdrive_token');
+    if (typeof updateDriveStatus === 'function') updateDriveStatus();
+    throw new Error("Session Google Drive expirée. Veuillez reconnecter votre compte.");
+  }
+  
+  if (!createResponse.ok) {
+    throw new Error("Impossible de créer le dossier sur Google Drive");
+  }
+  
+  const folderData = await createResponse.json();
+  return folderData.id;
+}
+
+// Upload file to Google Drive using multipart upload
+async function uploadFileToDrive(token, parentId, fileName, fileBlob, mimeType) {
+  const metadata = {
+    name: fileName,
+    parents: [parentId]
+  };
+  
+  const formData = new FormData();
+  formData.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+  formData.append('file', fileBlob);
+  
+  const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+  const response = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}` },
+    body: formData
+  });
+  
+  if (response.status === 401) {
+    sessionStorage.removeItem('gdrive_token');
+    if (typeof updateDriveStatus === 'function') updateDriveStatus();
+    throw new Error("Session Google Drive expirée. Veuillez reconnecter votre compte.");
+  }
+  
+  if (!response.ok) {
+    throw new Error(`Échec du chargement du fichier ${fileName}`);
+  }
+  
+  return await response.json();
+}
+
+// Upload active guest details manually from modal
+async function uploadCurrentGuestToDrive() {
+  if (!currentGuest) return;
+  
+  const token = sessionStorage.getItem('gdrive_token');
+  if (!token) {
+    alert("Veuillez d'abord connecter Google Drive dans le panneau d'administration.");
+    return;
+  }
+  
+  const btn = document.getElementById('btnUploadDrive');
+  const origText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '⌛ Envoi en cours...';
+  
+  try {
+    const defaultFolder = typeof AppConfig !== 'undefined' ? AppConfig.googleDrive.defaultFolderName : 'Fiches Enregistrement';
+    const folderName = localStorage.getItem('gdrive_folder_name') || defaultFolder;
+    const folderId = await getOrCreateFolder(token, folderName);
+    
+    // Upload PDF
+    const doc = buildPDFDocument(currentGuest);
+    const pdfBlob = doc.output('blob');
+    const pdfName = `fiche_${currentGuest.lastName.toLowerCase()}_${currentGuest.firstName.toLowerCase()}.pdf`;
+    await uploadFileToDrive(token, folderId, pdfName, pdfBlob, 'application/pdf');
+    
+    // Upload Snapshots
+    const imgs = currentGuest.documentImages || [];
+    for (let idx = 0; idx < imgs.length; idx++) {
+      const base64Data = imgs[idx];
+      const imgBlob = dataURLtoBlob(base64Data);
+      if (imgBlob) {
+        const imgName = `piece_${currentGuest.lastName.toLowerCase()}_${currentGuest.firstName.toLowerCase()}_${idx+1}.jpg`;
+        await uploadFileToDrive(token, folderId, imgName, imgBlob, 'image/jpeg');
+      }
+    }
+    
+    alert("Fiche exportée avec succès sur Google Drive !");
+  } catch (err) {
+    console.error(err);
+    alert("Erreur d'exportation Google Drive : " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origText;
+  }
+}
+
+// Background auto-upload when guest checks in
+async function uploadGuestDataToDrive(guest) {
+  const token = sessionStorage.getItem('gdrive_token');
+  if (!token) return; // Silent if no active token
+  
+  try {
+    const defaultFolder = typeof AppConfig !== 'undefined' ? AppConfig.googleDrive.defaultFolderName : 'Fiches Enregistrement';
+    const folderName = localStorage.getItem('gdrive_folder_name') || defaultFolder;
+    const folderId = await getOrCreateFolder(token, folderName);
+    
+    // Generate and upload PDF
+    const doc = buildPDFDocument(guest);
+    const pdfBlob = doc.output('blob');
+    const pdfName = `fiche_${guest.lastName.toLowerCase()}_${guest.firstName.toLowerCase()}.pdf`;
+    await uploadFileToDrive(token, folderId, pdfName, pdfBlob, 'application/pdf');
+    
+    // Upload Snapshots
+    const imgs = guest.documentImages || [];
+    for (let idx = 0; idx < imgs.length; idx++) {
+      const base64Data = imgs[idx];
+      const imgBlob = dataURLtoBlob(base64Data);
+      if (imgBlob) {
+        const imgName = `piece_${guest.lastName.toLowerCase()}_${guest.firstName.toLowerCase()}_${idx+1}.jpg`;
+        await uploadFileToDrive(token, folderId, imgName, imgBlob, 'image/jpeg');
+      }
+    }
+  } catch (error) {
+    console.error("Auto upload to Google Drive failed:", error);
+  }
+}
+
+// ==========================================
+// Google Translate Initialization
+// ==========================================
+
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: 'fr',
+    layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+    autoDisplay: false
+  }, 'google_translate_element');
+}
+</script>
+<script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
